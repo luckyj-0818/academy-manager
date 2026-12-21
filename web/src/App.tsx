@@ -11,11 +11,15 @@ import Rooms from './pages/Rooms'
 
 export default function App() {
   const [me, setMe] = useState<Profile | null | undefined>(undefined)
+  const [err, setErr] = useState('')
   useEffect(() => {
-    currentProfile().then(setMe)
-    const sub = supabase?.auth.onAuthStateChange(() => currentProfile().then(setMe))
+    const load = () => currentProfile().then(p => { setErr(''); setMe(p) }).catch(e => { setErr(e.message); setMe(null) })
+    load()
+    const sub = supabase?.auth.onAuthStateChange(ev => { if (ev !== 'TOKEN_REFRESHED') load() })
     return () => sub?.data.subscription.unsubscribe()
   }, [])
+  if (err) return <div className="center"><div className="card login"><h2>로그인 문제</h2><p className="msg">{err}</p>
+    <button onClick={() => supabase!.auth.signOut().then(() => location.reload())}>처음으로</button></div></div>
   if (me === undefined) return <div className="center">불러오는 중…</div>
   if (!me) return <Login />
   return (

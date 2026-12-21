@@ -80,7 +80,14 @@ export async function currentProfile(): Promise<Profile | null> {
   if (!supabase) { demoSeed(); return load('profiles')[0] as Profile }
   const { data } = await supabase.auth.getUser()
   if (!data.user) return null
-  const { data: p } = await supabase.from('profiles').select('*').eq('id', data.user.id).single()
+  const u = data.user
+  let { data: p, error } = await supabase.from('profiles').select('*').eq('id', u.id).maybeSingle()
+  if (!p && !error) {
+    // 가입 때 프로필이 안 만들어졌으면 지금 만든다
+    const r = await supabase.from('profiles').insert({ id: u.id, name: u.user_metadata?.name ?? '' }).select().single()
+    p = r.data; error = r.error
+  }
+  if (error || !p) throw new Error('계정 정보를 불러오지 못했습니다. (' + (error?.message ?? '프로필 없음') + ')')
   return p as Profile
 }
 
