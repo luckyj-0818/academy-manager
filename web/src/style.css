@@ -1,0 +1,42 @@
+* { box-sizing: border-box }
+body { margin: 0; font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif; background: #f5f6f8; color: #222; font-size: 15px }
+header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 10px 20px; background: #1f3a5f; color: #fff }
+header nav { display: flex; gap: 4px; flex-wrap: wrap }
+header nav a { color: #cfe0f5; text-decoration: none; padding: 6px 12px; border-radius: 6px }
+header nav a.active { background: #fff; color: #1f3a5f; font-weight: 600 }
+header .me { margin-left: auto; font-size: 13px }
+header .link { color: #cfe0f5 }
+.demo { background: #fff4d6; padding: 6px 20px; font-size: 13px }
+main { max-width: 1000px; margin: 0 auto; padding: 20px }
+h2 small { font-weight: normal; color: #888; font-size: 14px; margin-left: 6px }
+.hint { color: #666; font-size: 13px }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0 }
+.grow { flex: 1 }
+input, select, textarea { font: inherit; padding: 6px 8px; border: 1px solid #ccd; border-radius: 6px; background: #fff }
+input:disabled, select:disabled { background: #f0f0f0; color: #555 }
+button { font: inherit; padding: 6px 14px; border: 0; border-radius: 6px; background: #2d6cdf; color: #fff; cursor: pointer }
+button:disabled { opacity: .5 }
+button.link { background: none; color: #2d6cdf; padding: 4px 8px }
+button.del { background: none; color: #c33; padding: 4px 8px }
+table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden }
+th, td { padding: 8px 10px; border-bottom: 1px solid #eee; text-align: left }
+th { background: #eef2f7; font-weight: 600; font-size: 13px }
+.card { background: #fff; border-radius: 10px; padding: 16px; box-shadow: 0 1px 3px #0001; margin: 10px 0 }
+.form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px }
+.form h3, .form .wide { grid-column: 1 / -1; margin: 0 }
+.form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #555 }
+.form textarea { min-height: 60px }
+.days { display: flex; gap: 8px }
+.days label { flex-direction: row; align-items: center; gap: 2px; color: #222; font-size: 15px }
+.klass { padding: 0 }
+.khead { display: flex; gap: 16px; padding: 12px 16px; cursor: pointer; align-items: center; flex-wrap: wrap }
+.khead span { color: #555; font-size: 14px }
+.khead span:last-child { margin-left: auto }
+.warn { color: #c33 !important; font-weight: 600 }
+.kbody { border-top: 1px solid #eee; padding: 8px 16px }
+.kbody ul { margin: 6px 0; padding-left: 18px }
+.center { display: flex; min-height: 100vh; align-items: center; justify-content: center }
+.login { display: flex; flex-direction: column; gap: 10px; width: 320px }
+.login h2 { margin: 0 0 6px; text-align: center }
+.msg { color: #c33; font-size: 13px }
+@media (max-width: 640px) { .form { grid-template-columns: 1fr } main { padding: 12px } }

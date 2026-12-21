@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
+import { DEMO, currentProfile, supabase } from './db'
+import type { Profile } from './types'
+import Login from './pages/Login'
+import Students from './pages/Students'
+import Classes from './pages/Classes'
+import Teachers from './pages/Teachers'
+import Schools from './pages/Schools'
+import Rooms from './pages/Rooms'
+
+export default function App() {
+  const [me, setMe] = useState<Profile | null | undefined>(undefined)
+  useEffect(() => {
+    currentProfile().then(setMe)
+    const sub = supabase?.auth.onAuthStateChange(() => currentProfile().then(setMe))
+    return () => sub?.data.subscription.unsubscribe()
+  }, [])
+  if (me === undefined) return <div className="center">불러오는 중…</div>
+  if (!me) return <Login />
+  return (
+    <div className="app">
+      <header>
+        <b>학원 업무 관리</b>
+        <nav>
+          <NavLink to="/students">학생</NavLink>
+          <NavLink to="/classes">반</NavLink>
+          <NavLink to="/teachers">강사</NavLink>
+          <NavLink to="/schools">학교</NavLink>
+          <NavLink to="/rooms">강의실</NavLink>
+        </nav>
+        <span className="me">{me.name || '이름 없음'} ({me.role === 'director' ? '원장' : '선생님'})
+          {!DEMO && <button className="link" onClick={() => supabase!.auth.signOut()}>로그아웃</button>}</span>
+      </header>
+      {DEMO && <div className="demo">미리보기 모드입니다. 입력한 내용은 이 브라우저에만 저장됩니다.</div>}
+      <main>
+        <Routes>
+          <Route path="/students" element={<Students />} />
+          <Route path="/classes" element={<Classes me={me} />} />
+          <Route path="/teachers" element={<Teachers me={me} />} />
+          <Route path="/schools" element={<Schools />} />
+          <Route path="/rooms" element={<Rooms />} />
+          <Route path="*" element={<Navigate to="/students" />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
