@@ -40,3 +40,15 @@ th { background: #eef2f7; font-weight: 600; font-size: 13px }
 .login h2 { margin: 0 0 6px; text-align: center }
 .msg { color: #c33; font-size: 13px }
 @media (max-width: 640px) { .form { grid-template-columns: 1fr } main { padding: 12px } }
+.tabs { display: flex; gap: 4px; margin: 12px 0; border-bottom: 2px solid #dde3ec; flex-wrap: wrap }
+.tabs button { background: none; color: #555; border-radius: 6px 6px 0 0 }
+.tabs button.on { background: #1f3a5f; color: #fff }
+.scroll { overflow-x: auto }
+table.tt th, table.tt td { border: 1px solid #dde; text-align: center; vertical-align: top; font-size: 13px; min-width: 90px }
+table.tt td div { color: #444 }
+table.av th, table.av td { border: 1px solid #e3e6ec; padding: 4px; text-align: center; font-size: 13px }
+table.av th.sl { font-weight: normal; font-size: 12px; color: #666 }
+table.av td.nm { text-align: left; white-space: nowrap }
+table.av td.ck { cursor: pointer; min-width: 34px; color: #2d6cdf; font-weight: 700 }
+table.av td.ck.on { background: #e3eeff }
+table.av td.ck:hover { background: #f0f5ff }

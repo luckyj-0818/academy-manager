@@ -8,6 +8,7 @@ import Classes from './pages/Classes'
 import Teachers from './pages/Teachers'
 import Schools from './pages/Schools'
 import Rooms from './pages/Rooms'
+import Timetable from './pages/Timetable'
 
 export default function App() {
   const [me, setMe] = useState<Profile | null | undefined>(undefined)
@@ -27,6 +28,7 @@ export default function App() {
       <header>
         <b>학원 업무 관리</b>
         <nav>
+          <NavLink to="/timetable">시간표</NavLink>
           <NavLink to="/students">학생</NavLink>
           <NavLink to="/classes">반</NavLink>
           <NavLink to="/teachers">강사</NavLink>
@@ -39,6 +41,7 @@ export default function App() {
       {DEMO && <div className="demo">미리보기 모드입니다. 입력한 내용은 이 브라우저에만 저장됩니다.</div>}
       <main>
         <Routes>
+          <Route path="/timetable" element={<Timetable me={me} />} />
           <Route path="/students" element={<Students />} />
           <Route path="/classes" element={<Classes me={me} />} />
           <Route path="/teachers" element={<Teachers me={me} />} />

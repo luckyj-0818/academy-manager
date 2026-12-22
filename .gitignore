@@ -3,3 +3,4 @@ dist
 dist-preview
 .env
 .env.local
+web/vite.preview.config.ts
