@@ -76,6 +76,11 @@ alter table students enable row level security;
 alter table classes enable row level security;
 alter table class_students enable row level security;
 
+-- 로그인한 사용자에게 테이블 사용 권한 (실제 열람 범위는 아래 RLS 정책이 제한)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on profiles, schools, rooms, students, classes, class_students to authenticated;
+grant execute on function is_director() to authenticated;
+
 -- 프로필: 모두 보기, 본인 이름만 수정, 원장은 전체 수정(역할 지정)
 drop policy if exists "profiles read" on profiles;
 create policy "profiles read" on profiles for select to authenticated using (true);
