@@ -16,6 +16,7 @@ export interface Cell {
   rowSpan?: number
   head?: boolean          // 머리글 칸 (굵게, 회색 배경)
   align?: 'left' | 'center'
+  color?: string          // 글자색 (예: #1F5FBF)
 }
 export type Block =
   | { kind: 'title'; text: string; right?: string }
@@ -29,10 +30,12 @@ const BF = { plain: 3, head: 4 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 let pid = 1000
+let colors = new Map<string, number>() // 글자색별 추가 글자 모양
+const colorCh = (c: string) => { if (!colors.has(c)) colors.set(c, 12 + colors.size); return colors.get(c)! }
 const nid = () => String(pid++)
 
-function charPr(id: number, height: number, bold: boolean) {
-  return `<hh:charPr id="${id}" height="${height}" textColor="#000000" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="2"><hh:fontRef hangul="1" latin="1" hanja="1" japanese="1" other="1" symbol="1" user="1"/><hh:ratio hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/><hh:spacing hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/><hh:relSz hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/><hh:offset hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/>${bold ? '<hh:bold/>' : ''}<hh:underline type="NONE" shape="SOLID" color="#000000"/><hh:strikeout shape="NONE" color="#000000"/><hh:outline type="NONE"/><hh:shadow type="NONE" color="#C0C0C0" offsetX="10" offsetY="10"/></hh:charPr>`
+function charPr(id: number, height: number, bold: boolean, color = '#000000') {
+  return `<hh:charPr id="${id}" height="${height}" textColor="${color}" shadeColor="none" useFontSpace="0" useKerning="0" symMark="NONE" borderFillIDRef="2"><hh:fontRef hangul="1" latin="1" hanja="1" japanese="1" other="1" symbol="1" user="1"/><hh:ratio hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/><hh:spacing hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/><hh:relSz hangul="100" latin="100" hanja="100" japanese="100" other="100" symbol="100" user="100"/><hh:offset hangul="0" latin="0" hanja="0" japanese="0" other="0" symbol="0" user="0"/>${bold ? '<hh:bold/>' : ''}<hh:underline type="NONE" shape="SOLID" color="#000000"/><hh:strikeout shape="NONE" color="#000000"/><hh:outline type="NONE"/><hh:shadow type="NONE" color="#C0C0C0" offsetX="10" offsetY="10"/></hh:charPr>`
 }
 function paraPr(id: number, align: string) {
   const m = `<hh:margin><hc:intent value="0" unit="HWPUNIT"/><hc:left value="0" unit="HWPUNIT"/><hc:right value="0" unit="HWPUNIT"/><hc:prev value="0" unit="HWPUNIT"/><hc:next value="0" unit="HWPUNIT"/></hh:margin><hh:lineSpacing type="PERCENT" value="130" unit="HWPUNIT"/>`
@@ -47,7 +50,8 @@ function buildHeader() {
       `<hh:${list} itemCnt="${+n + extra.length}">${body}${extra.join('')}</hh:${list}>`)
   }
   add('borderFills', [headFill])
-  add('charProperties', [charPr(CH.title, 1500, true), charPr(CH.cell, 900, false), charPr(CH.cellBold, 900, true), charPr(CH.text, 1000, false), charPr(CH.textBold, 1000, true)])
+  add('charProperties', [charPr(CH.title, 1500, true), charPr(CH.cell, 900, false), charPr(CH.cellBold, 900, true), charPr(CH.text, 1000, false), charPr(CH.textBold, 1000, true),
+    ...[...colors.entries()].map(([c, id]) => charPr(id, 900, true, c))])
   add('paraProperties', [paraPr(PA.center, 'CENTER'), paraPr(PA.left, 'LEFT'), paraPr(PA.right, 'RIGHT')])
   return h
 }
@@ -69,7 +73,7 @@ function table(rows: (Cell | null)[][], widths: number[], pageWidth: number) {
       const cw = w.slice(ci, ci + cs).reduce((a, b) => a + b, 0)
       const ch = Math.round(rowH.slice(ri, ri + rs).reduce((a, b) => a + b, 0))
       const pa = c.align === 'left' ? PA.left : PA.center
-      const ps = c.text.split('\n').map(t => para(t, pa, c.head ? CH.cellBold : CH.cell)).join('')
+      const ps = c.text.split('\n').map(t => para(t, pa, c.color ? colorCh(c.color) : c.head ? CH.cellBold : CH.cell)).join('')
       return `<hp:tc name="" header="0" hasMargin="0" protect="0" editable="0" dirty="0" borderFillIDRef="${c.head ? BF.head : BF.plain}"><hp:subList id="" textDirection="HORIZONTAL" lineWrap="BREAK" vertAlign="CENTER" linkListIDRef="0" linkListNextIDRef="0" textWidth="0" textHeight="0" hasTextRef="0" hasNumRef="0">${ps}</hp:subList><hp:cellAddr colAddr="${ci}" rowAddr="${ri}"/><hp:cellSpan colSpan="${cs}" rowSpan="${rs}"/><hp:cellSz width="${cw}" height="${ch}"/><hp:cellMargin left="283" right="283" top="141" bottom="141"/></hp:tc>`
     }).join('')
     return `<hp:tr>${tcs}</hp:tr>`
@@ -85,10 +89,12 @@ export async function makeHwpx(blocks: Block[], opts: { landscape?: boolean } = 
     .replace(/landscape="\w+" width="\d+" height="\d+"/, `landscape="${opts.landscape ? 'NARROWLY' : 'WIDELY'}" width="${A4W}" height="${A4H}"`)
     .replace(/<hp:margin [^>]*\/>/, `<hp:margin header="1417" footer="1417" gutter="0" left="${margin}" right="${margin}" top="${margin}" bottom="${margin}"/>`)
   const pageWidth = (opts.landscape ? A4H : A4W) - margin * 2 - 200
+  colors = new Map()
   let body = ''
   blocks.forEach((b, i) => {
     const lead = i === 0 ? sp : ''
     if (b.kind === 'title') {
+      if (i > 0) body += para('', PA.left, CH.text)
       body += para(b.text, PA.center, CH.title, lead)
       if (b.right) body += para(b.right, PA.right, CH.textBold)
     } else if (b.kind === 'text') body += para(b.text, PA.left, b.bold ? CH.textBold : CH.text, lead)

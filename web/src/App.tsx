@@ -9,6 +9,10 @@ import Teachers from './pages/Teachers'
 import Schools from './pages/Schools'
 import Rooms from './pages/Rooms'
 import Timetable from './pages/Timetable'
+import Progress from './pages/Progress'
+import Counsels from './pages/Counsels'
+import Scores from './pages/Scores'
+import Textbooks from './pages/Textbooks'
 
 export default function App() {
   const [me, setMe] = useState<Profile | null | undefined>(undefined)
@@ -29,6 +33,10 @@ export default function App() {
         <b>학원 업무 관리</b>
         <nav>
           <NavLink to="/timetable">시간표</NavLink>
+          <NavLink to="/progress">진도</NavLink>
+          <NavLink to="/counsels">상담</NavLink>
+          <NavLink to="/scores">내신</NavLink>
+          <NavLink to="/textbooks">교재·TEST</NavLink>
           <NavLink to="/students">학생</NavLink>
           <NavLink to="/classes">반</NavLink>
           <NavLink to="/teachers">강사</NavLink>
@@ -42,6 +50,10 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/timetable" element={<Timetable me={me} />} />
+          <Route path="/progress" element={<Progress me={me} />} />
+          <Route path="/counsels" element={<Counsels me={me} />} />
+          <Route path="/scores" element={<Scores me={me} />} />
+          <Route path="/textbooks" element={<Textbooks />} />
           <Route path="/students" element={<Students />} />
           <Route path="/classes" element={<Classes me={me} />} />
           <Route path="/teachers" element={<Teachers me={me} />} />
