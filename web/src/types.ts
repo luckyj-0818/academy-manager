@@ -33,3 +33,6 @@ export interface Counsel { id: string; student_id: string; counseled_on: string;
 export interface TestFile { id: string; textbook_id: string; unit_idx: number; title: string; file_path: string }
 export interface Score { id: string; student_id: string; year: number; semester: number; exam: '중간' | '기말'; score: number; note: string }
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+export interface SchoolEvent { id: string; school_id: string; kind: string; title: string; start_on: string; end_on: string }
+export const EVENT_KINDS = ['중간고사', '기말고사', '수행평가', '방학', '개학', '기타']
+export const addDays = (d: string, n: number) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` }

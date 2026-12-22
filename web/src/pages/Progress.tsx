@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { downloadFile, ok, upsert } from '../db'
 import { useTable } from '../useTable'
 import { download } from '../hwpx/hwpx'
-import { progressLines, progressReport, remarks, type ReportData } from '../report'
-import { today, type ClassBook, type ClassStudent, type Counsel, type Klass, type Profile, type ProgressLog, type School, type Student, type Term, type TestFile, type Textbook } from '../types'
+import { classEvents, eventText, progressLines, progressReport, remarks, type ReportData } from '../report'
+import { today, type ClassBook, type ClassStudent, type Counsel, type Klass, type Profile, type ProgressLog, type SchoolEvent, type School, type Student, type Term, type TestFile, type Textbook } from '../types'
 
 export default function Progress({ me }: { me: Profile }) {
   const classes = useTable<Klass>('classes')
@@ -17,6 +17,7 @@ export default function Progress({ me }: { me: Profile }) {
   const { rows: tests } = useTable<TestFile>('tests')
   const { rows: teachers } = useTable<Profile>('profiles')
   const { rows: terms } = useTable<Term>('terms')
+  const { rows: events } = useTable<SchoolEvent>('school_events')
   const [termId, setTermId] = useState<string>('?')
   const [open, setOpen] = useState<string | null>(null)
   const [addBook, setAddBook] = useState('')
@@ -24,7 +25,7 @@ export default function Progress({ me }: { me: Profile }) {
   useEffect(() => { if (termId === '?' && terms.length) setTermId(terms[terms.length - 1].id) }, [terms, termId])
 
   const shown = classes.rows.filter(c => termId === '' || termId === '?' || c.term_id === termId).sort((a, b) => a.name.localeCompare(b.name))
-  const data: ReportData = { classes: shown, members: members.rows, students, schools, books, classBooks: cbs.rows, logs: logs.rows, counsels, teachers }
+  const data: ReportData = { classes: shown, members: members.rows, students, schools, books, classBooks: cbs.rows, logs: logs.rows, counsels, teachers, events }
   const slabel = (s: Student) => (schools.find(x => x.id === s.school_id)?.name ?? '') + (s.grade ?? '')
 
   const setUnit = async (cb: ClassBook, unit_idx: number, done = false) => {
@@ -56,6 +57,7 @@ export default function Progress({ me }: { me: Profile }) {
           <div className="khead" onClick={() => setOpen(open === c.id ? null : c.id)}>
             <b>{c.name}</b>
             <span>{pl.map(x => `${x.book}: ${x.text}`).join(' / ') || '교재 없음'}</span>
+            {(() => { const ex = classEvents(c, data, 45).filter(e => e.kind.includes('고사')); return ex.length ? <span className="warn">📅 {ex.map(e => eventText(e, data)).join(', ')}</span> : null })()}
             <span>{todayTests.length ? `TEST ${todayTests.length}` : ''}</span>
           </div>
           {open === c.id && <div className="kbody">

@@ -13,6 +13,7 @@ import Progress from './pages/Progress'
 import Counsels from './pages/Counsels'
 import Scores from './pages/Scores'
 import Textbooks from './pages/Textbooks'
+import Calendar from './pages/Calendar'
 
 export default function App() {
   const [me, setMe] = useState<Profile | null | undefined>(undefined)
@@ -37,6 +38,7 @@ export default function App() {
           <NavLink to="/counsels">상담</NavLink>
           <NavLink to="/scores">내신</NavLink>
           <NavLink to="/textbooks">교재·TEST</NavLink>
+          <NavLink to="/calendar">학사일정</NavLink>
           <NavLink to="/students">학생</NavLink>
           <NavLink to="/classes">반</NavLink>
           <NavLink to="/teachers">강사</NavLink>
@@ -54,6 +56,7 @@ export default function App() {
           <Route path="/counsels" element={<Counsels me={me} />} />
           <Route path="/scores" element={<Scores me={me} />} />
           <Route path="/textbooks" element={<Textbooks />} />
+          <Route path="/calendar" element={<Calendar />} />
           <Route path="/students" element={<Students />} />
           <Route path="/classes" element={<Classes me={me} />} />
           <Route path="/teachers" element={<Teachers me={me} />} />

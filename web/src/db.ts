@@ -59,7 +59,7 @@ export async function remove(t: string, match: Row): Promise<void> {
 
 // 미리보기 모드: 원장 계정으로 로그인한 것처럼 동작
 export function demoSeed() {
-  if (store.get('demo_v3')) return
+  if (store.get('demo_v4')) return
   const me = { id: 'demo-director', name: '원장님', short_name: '원장', role: 'director' }
   const t1 = { id: 'demo-jung', name: '정다운', short_name: '정T', role: 'teacher' }
   const t2 = { id: 'demo-yang', name: '양선생님', short_name: '양T', role: 'teacher' }
@@ -92,11 +92,14 @@ export function demoSeed() {
     { id: crypto.randomUUID(), student_id: students[3].id, counseled_on: '2026-12-18', kind: '학생', content: '서술형 풀이 과정 생략 습관, 연습 중', in_report: true, author: t1.id }])
   const sc = (i: number, y: number, se: number, ex: string, v: number) => ({ id: crypto.randomUUID(), student_id: students[i].id, year: y, semester: se, exam: ex, score: v, note: '' })
   save('scores', [sc(2, 2026, 1, '기말', 78), sc(2, 2026, 2, '중간', 86), sc(3, 2026, 1, '기말', 92), sc(3, 2026, 2, '중간', 88), sc(7, 2026, 2, '중간', 74)])
+  const evt = (s: number, kind: string, a: string, b: string, title = '') => ({ id: crypto.randomUUID(), school_id: schools[s].id, kind, title, start_on: a, end_on: b })
+  save('school_events', [evt(2, '기말고사', '2026-12-28', '2026-12-30', '2학년 수학 29일 2교시'), evt(3, '기말고사', '2027-01-05', '2027-01-07'),
+    evt(2, '방학', '2027-01-09', '2027-02-28'), evt(4, '수행평가', '2026-12-24', '2026-12-24', '수학 서술형')])
   // 예시 가능 시간: 일부 학생만 입력
   const av = (i: number, cells: string[]) => cells.map(k => { const [day, slot] = k.split('|'); return { term_id: term.id, student_id: students[i].id, day, slot } })
   save('availability', [...av(2, ['월|6-10', '수|6-10', '화|6-10', '목|6-10']), ...av(3, ['월|6-10', '수|6-10', '금|6-10', '토|6-10']),
     ...av(0, ['화|3-7', '목|3-7', '월|3-7', '수|3-7'])])
-  store.set('demo_v3', '1')
+  store.set('demo_v4', '1')
 }
 
 export async function currentProfile(): Promise<Profile | null> {
