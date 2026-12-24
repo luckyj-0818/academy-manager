@@ -30,24 +30,27 @@ export default function App() {
   if (!me) return <Login />
   return (
     <div className="app">
-      <header>
-        <b>학원 업무 관리</b>
+      <aside className="side">
+        <b className="brand">학원 업무 관리</b>
         <nav>
+          <small>수업</small>
           <NavLink to="/timetable">시간표</NavLink>
           <NavLink to="/progress">진도</NavLink>
           <NavLink to="/counsels">상담</NavLink>
           <NavLink to="/scores">내신</NavLink>
           <NavLink to="/textbooks">교재·TEST</NavLink>
           <NavLink to="/calendar">학사일정</NavLink>
+          <small>기본 정보</small>
           <NavLink to="/students">학생</NavLink>
           <NavLink to="/classes">반</NavLink>
           <NavLink to="/teachers">강사</NavLink>
           <NavLink to="/schools">학교</NavLink>
           <NavLink to="/rooms">강의실</NavLink>
         </nav>
-        <span className="me">{me.name || '이름 없음'} ({me.role === 'director' ? '원장' : '선생님'})
-          {!DEMO && <button className="link" onClick={() => supabase!.auth.signOut()}>로그아웃</button>}</span>
-      </header>
+        <div className="me">{me.name || '이름 없음'} ({me.role === 'director' ? '원장' : '선생님'})
+          {!DEMO && <button className="link" onClick={() => supabase!.auth.signOut()}>로그아웃</button>}</div>
+      </aside>
+      <div className="content">
       {DEMO && <div className="demo">미리보기 모드입니다. 입력한 내용은 이 브라우저에만 저장됩니다.</div>}
       <main>
         <Routes>
@@ -62,9 +65,10 @@ export default function App() {
           <Route path="/teachers" element={<Teachers me={me} />} />
           <Route path="/schools" element={<Schools />} />
           <Route path="/rooms" element={<Rooms />} />
-          <Route path="*" element={<Navigate to="/students" />} />
+          <Route path="*" element={<Navigate to="/timetable" />} />
         </Routes>
       </main>
+      </div>
     </div>
   )
 }

@@ -1,13 +1,25 @@
 * { box-sizing: border-box }
 body { margin: 0; font-family: 'Pretendard', 'Malgun Gothic', system-ui, sans-serif; background: #f5f6f8; color: #222; font-size: 15px }
-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; padding: 10px 20px; background: #1f3a5f; color: #fff }
-header nav { display: flex; gap: 4px; flex-wrap: wrap }
-header nav a { color: #cfe0f5; text-decoration: none; padding: 6px 12px; border-radius: 6px }
-header nav a.active { background: #fff; color: #1f3a5f; font-weight: 600 }
-header .me { margin-left: auto; font-size: 13px }
-header .link { color: #cfe0f5 }
+.app { display: flex; min-height: 100vh }
+.side { width: 180px; flex: none; background: #1f3a5f; color: #fff; display: flex; flex-direction: column; padding: 16px 10px; position: sticky; top: 0; height: 100vh }
+.side .brand { font-size: 16px; padding: 0 8px 14px }
+.side nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto }
+.side nav small { color: #8fa9c9; font-size: 12px; padding: 12px 10px 4px }
+.side nav a { color: #cfe0f5; text-decoration: none; padding: 8px 12px; border-radius: 6px }
+.side nav a:hover { background: #2b4d78 }
+.side nav a.active { background: #fff; color: #1f3a5f; font-weight: 600 }
+.side .me { font-size: 13px; padding: 10px 8px 0; border-top: 1px solid #34557f; color: #cfe0f5 }
+.side .me .link { color: #cfe0f5; padding: 4px 0; display: block }
+.content { flex: 1; min-width: 0 }
+@media (max-width: 760px) {
+  .app { flex-direction: column }
+  .side { width: auto; height: auto; position: static; padding: 10px }
+  .side nav { flex-direction: row; flex-wrap: wrap }
+  .side nav small { display: none }
+  .side .me { border: 0; padding: 6px 8px 0 }
+}
 .demo { background: #fff4d6; padding: 6px 20px; font-size: 13px }
-main { max-width: 1000px; margin: 0 auto; padding: 20px }
+main { max-width: 1200px; margin: 0 auto; padding: 20px }
 h2 small { font-weight: normal; color: #888; font-size: 14px; margin-left: 6px }
 .hint { color: #666; font-size: 13px }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 10px 0 }
