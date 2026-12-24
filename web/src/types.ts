@@ -10,16 +10,17 @@ export interface Student {
 export interface Klass {
   id: string; name: string; teacher_id: string | null; room_id: string | null
   days: string[]; start_time: string | null; end_time: string | null
-  term_id?: string | null; locked?: boolean; note?: string; plan?: string
+  term_id?: string | null; locked?: boolean; note?: string; plan?: string; sessions?: Session[]
 }
 export interface ClassStudent { class_id: string; student_id: string }
 export const DAYS = ['월', '화', '수', '목', '금', '토', '일']
+export interface Session { day: string; start: string; end: string }   // 요일별 수업 시간
 export interface Slot { label: string; start: string; end: string }
 export interface Term { id: string; name: string; kind: string; slots: Slot[]; patterns: string[] }
 export interface Avail { term_id: string; student_id: string; day: string; slot: string }
 export interface Sched {
   id: string; name: string; teacher_id: string | null; room_id: string | null; days: string[]
-  start_time: string | null; end_time: string | null; locked: boolean; note: string; student_ids: string[]
+  start_time: string | null; end_time: string | null; locked: boolean; note: string; student_ids: string[]; sessions: Session[]
 }
 export const TERM_KINDS = ['학기중', '내신대비', '직전보강', '특강']
 export const DEFAULT_SLOTS: Record<string, Slot[]> = {

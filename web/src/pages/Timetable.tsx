@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { list, ok, remove, termSchedule, upsert } from '../db'
 import { useTable } from '../useTable'
-import { autoSchedule, patternDays, slotOf, type Result } from '../schedule'
+import { autoSchedule, differs, patternDays, sessionFields, sessionText, sessionsOf, slotOf, timeLabel, type Result } from '../schedule'
 import { download, makeHwpx, type Cell } from '../hwpx/hwpx'
-import { DAYS, DEFAULT_SLOTS, TERM_KINDS, type Avail, type Profile, type Room, type Sched, type School, type Slot, type Student, type Term } from '../types'
+import { DAYS, DEFAULT_SLOTS, TERM_KINDS, type Avail, type Profile, type Room, type Sched, type School, type Session, type Slot, type Student, type Term } from '../types'
 
 type Tab = 'grid' | 'classes' | 'avail' | 'setup'
 
@@ -59,14 +59,21 @@ export default function Timetable({ me }: { me: Profile }) {
 
   const exportHwpx = async () => {
     if (!term) return
-    const { header, rows } = gridData(term, sched, teachers, sname, rname, tname)
+    const { header, rows } = gridData(term, sched, teachers, sname, rname)
     const head: Cell[] = [{ text: '시간', head: true, rowSpan: 2 }, ...header.days.map(d => ({ text: d, head: true, colSpan: header.tcols.length }))]
     const pad = (cells: Cell[]) => cells.flatMap(c => [c, ...Array((c.colSpan ?? 1) - 1).fill(null)])
     const sub: (Cell | null)[] = [null, ...header.days.flatMap(() => header.tcols.map(t => ({ text: tname(t), head: true })))]
     const body = rows.map(r => [{ text: r.label, head: true } as Cell, ...r.cells.map(t => ({ text: t } as Cell))])
+    const byClass = classRows(term, sched)
     const blob = await makeHwpx([
       { kind: 'title', text: `<${term.name} 시간표>`, right: new Date().toLocaleDateString('ko-KR') + ' 기준' },
       { kind: 'table', rows: [pad(head), sub, ...body], widths: [5, ...Array(header.days.length * header.tcols.length).fill(10)] },
+      { kind: 'text', text: '' },
+      { kind: 'text', text: '■ 반별 요일·시간 (※ 요일마다 시간이 다른 반)', bold: true },
+      { kind: 'table', widths: [14, 6, 8, ...byClass.days.map(() => 9)], rows: [
+        ['반', '담당', '강의실', ...byClass.days].map(t => ({ text: t, head: true })),
+        ...byClass.rows.map(r => [{ text: (r.diff ? '※ ' : '') + r.c.name, head: true }, { text: tname(r.c.teacher_id) }, { text: rname(r.c.room_id) }, ...r.cells.map(t => ({ text: t }))]),
+      ] },
     ], { landscape: true })
     download(blob, `${term.name} 시간표.hwpx`)
   }
@@ -95,7 +102,7 @@ export default function Timetable({ me }: { me: Profile }) {
           {result.warnings.map((w, i) => <div key={i} className="hint">• {w}</div>)}
         </div>}
 
-        {tab === 'grid' && <Grid term={term} sched={sched} teachers={teachers} sname={sname} rname={rname} tname={tname}
+        {tab === 'grid' && <Grid term={term} sched={sched} teachers={teachers} sname={sname} rname={rname} tname={tname} rooms={rooms}
           onAuto={runAuto} onExport={exportHwpx} />}
         {tab === 'classes' && <ClassList term={term} sched={sched} me={me} teachers={teachers} rooms={rooms} students={students}
           slabel={slabel} canEdit={canEdit} reload={reload} onAuto={runAuto} terms={terms.rows} />}
@@ -107,66 +114,129 @@ export default function Timetable({ me }: { me: Profile }) {
   )
 }
 
-// 표 데이터: 열 = 요일 × 선생님, 행 = 시간대
-function gridData(term: Term, sched: Sched[], teachers: Profile[], sname: Map<string, string>, rname: (id: string | null) => string, _t: (id: string | null) => string) {
-  const days = DAYS.filter(d => term.patterns.some(p => patternDays(p).includes(d)) || sched.some(c => c.days.includes(d)))
+// 표 데이터: 열 = 요일 × 선생님, 행 = 시간대 (반은 요일마다 그 요일 시간 칸에 들어감)
+function gridData(term: Term, sched: Sched[], teachers: Profile[], sname: Map<string, string>, rname: (id: string | null) => string) {
+  const all = sched.map(c => ({ c, ss: sessionsOf(c) }))
+  const days = DAYS.filter(d => term.patterns.some(p => patternDays(p).includes(d)) || all.some(x => x.ss.some(s => s.day === d)))
   const tcols = teachers.filter(t => sched.some(c => c.teacher_id === t.id)).map(t => t.id)
   if (!tcols.length) tcols.push('')
-  const placed = sched.filter(c => c.days.length && c.start_time)
-  const labels = [...term.slots]
-  const extra = placed.filter(c => !slotOf(term.slots, c))
-  extra.forEach(c => { const l = `${c.start_time}-${c.end_time}`; if (!labels.some(x => x.label === l)) labels.push({ label: l, start: c.start_time!, end: c.end_time! }) })
-  const rows = labels.map(s => ({
-    label: s.label,
-    cells: days.flatMap(d => tcols.map(t => placed.filter(c => c.days.includes(d) && c.teacher_id === (t || c.teacher_id) && c.start_time === s.start && c.end_time === s.end)
-      .map(c => [`${c.name}${rname(c.room_id) ? ` [${rname(c.room_id)}]` : ''}`, c.student_ids.map(id => sname.get(id) ?? '').join(', '), c.note].filter(Boolean).join('\n')).join('\n\n'))),
+  const labels: Slot[] = [...term.slots]
+  all.forEach(x => x.ss.forEach(s => { if (!slotOf(labels, s)) labels.push({ label: `${s.start}-${s.end}`, start: s.start, end: s.end }) }))
+  labels.sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end))
+  const rows = labels.map(sl => ({
+    label: sl.label,
+    cells: days.flatMap(d => tcols.map(t => all.filter(x => (!t || x.c.teacher_id === t) && x.ss.some(s => s.day === d && s.start === sl.start && s.end === sl.end))
+      .map(({ c, ss }) => [`${c.name}${rname(c.room_id) ? ` [${rname(c.room_id)}]` : ''}`, c.student_ids.map(id => sname.get(id) ?? '').join(', '),
+        differs(ss) ? `※ ${sessionText(term.slots, ss)}` : '', c.note].filter(Boolean).join('\n')).join('\n\n'))),
   }))
   return { header: { days, tcols }, rows }
 }
 
-function Grid(p: { term: Term; sched: Sched[]; teachers: Profile[]; sname: Map<string, string>; rname: (id: string | null) => string; tname: (id: string | null) => string; onAuto: () => void; onExport: () => void }) {
-  const { header, rows } = gridData(p.term, p.sched, p.teachers, p.sname, p.rname, p.tname)
-  const unplaced = p.sched.filter(c => !c.days.length || !c.start_time)
+// 반별 표: 행 = 반, 열 = 요일, 칸 = 그 요일 시간
+function classRows(term: Term, sched: Sched[]) {
+  const all = [...sched].sort((a, b) => a.name.localeCompare(b.name)).map(c => ({ c, ss: sessionsOf(c) }))
+  const days = DAYS.filter(d => term.patterns.some(p => patternDays(p).includes(d)) || all.some(x => x.ss.some(s => s.day === d)))
+  return { days, rows: all.map(({ c, ss }) => ({ c, diff: differs(ss), cells: days.map(d => { const s = ss.find(x => x.day === d); return s ? timeLabel(term.slots, s) : '' }) })) }
+}
+
+const COLORS = ['#e3eeff', '#e6f6e9', '#fff1db', '#f3e8ff', '#ffe5e5', '#e0f7f7', '#fdf2c4', '#ece9e4']
+const colorOf = (id: string) => COLORS[[...id].reduce((a, ch) => a + ch.charCodeAt(0), 0) % COLORS.length]
+
+function Grid(p: { term: Term; sched: Sched[]; teachers: Profile[]; rooms: Room[]; sname: Map<string, string>; rname: (id: string | null) => string; tname: (id: string | null) => string; onAuto: () => void; onExport: () => void }) {
+  const [view, setView] = useState<'time' | 'class'>('time')
+  const { header, rows } = gridData(p.term, p.sched, p.teachers, p.sname, p.rname)
+  const byClass = classRows(p.term, p.sched)
+  const unplaced = p.sched.filter(c => !sessionsOf(c).length)
+  const byName = new Map(p.sched.map(c => [c.name, c.id]))
   return <>
     <div className="row">
       <button onClick={p.onAuto}>자동 배치</button>
       <button className="link" onClick={p.onExport}>한글파일 다운로드</button>
-      {unplaced.length > 0 && <span className="warn">시간 미정 반: {unplaced.map(c => c.name).join(', ')}</span>}
+      <span className="grow" />
+      <div className="seg"><button className={view === 'time' ? 'on' : ''} onClick={() => setView('time')}>시간대별</button>
+        <button className={view === 'class' ? 'on' : ''} onClick={() => setView('class')}>반별</button></div>
     </div>
-    <div className="scroll"><table className="tt">
-      <thead>
-        <tr><th rowSpan={2}>시간</th>{header.days.map(d => <th key={d} colSpan={header.tcols.length}>{d}</th>)}</tr>
-        <tr>{header.days.flatMap(d => header.tcols.map(t => <th key={d + t}>{p.tname(t)}</th>))}</tr>
-      </thead>
-      <tbody>{rows.map(r => <tr key={r.label}><th>{r.label}</th>{r.cells.map((c, i) => <td key={i}>{c.split('\n').map((l, j) => j === 0 || l === '' ? <b key={j}>{l}<br /></b> : <div key={j}>{l}</div>)}</td>)}</tr>)}</tbody>
-    </table></div>
+    {unplaced.length > 0 && <p className="warn">시간 미정 반: {unplaced.map(c => c.name).join(', ')}</p>}
+    {view === 'time' ? <>
+      <p className="hint">같은 반은 같은 색이에요. ※ 표시는 요일마다 시간이 다른 반입니다.</p>
+      <div className="scroll"><table className="tt">
+        <thead>
+          <tr><th rowSpan={2}>시간</th>{header.days.map(d => <th key={d} colSpan={header.tcols.length}>{d}</th>)}</tr>
+          <tr>{header.days.flatMap(d => header.tcols.map(t => <th key={d + t}>{p.tname(t)}</th>))}</tr>
+        </thead>
+        <tbody>{rows.map(r => <tr key={r.label}><th>{r.label}</th>{r.cells.map((c, i) => <td key={i}>{c.split('\n\n').filter(Boolean).map((blk, k) => {
+          const [first, ...rest] = blk.split('\n'); const id = byName.get(first.replace(/ \[.*\]$/, ''))
+          return <div key={k} className="blk" style={{ background: id ? colorOf(id) : undefined }}><b>{first}</b>{rest.map((l, j) => <div key={j} className={l.startsWith('※') ? 'diff' : ''}>{l}</div>)}</div>
+        })}</td>)}</tr>)}</tbody>
+      </table></div>
+    </> : <div className="scroll"><table className="tt byclass">
+      <thead><tr><th>반</th><th>담당</th><th>강의실</th>{byClass.days.map(d => <th key={d}>{d}</th>)}</tr></thead>
+      <tbody>{byClass.rows.map(r => <tr key={r.c.id} className={r.diff ? 'diffrow' : ''}>
+        <th style={{ background: colorOf(r.c.id) }}>{r.c.name}{r.diff && <span className="diff"> ※</span>}</th><td>{p.tname(r.c.teacher_id)}</td><td>{p.rname(r.c.room_id)}</td>
+        {r.cells.map((t, i) => <td key={i}><b>{t}</b></td>)}</tr>)}</tbody>
+    </table></div>}
   </>
+}
+
+// 요일별 시간 고르기: 요일을 누르고, 시간대를 고르면 끝. "모두 같게"로 한 번에 바꾸기
+function TimeEditor({ term, value, onSave }: { term: Term; value: Session[]; onSave: (s: Session[] | null) => void }) {
+  const days = DAYS.filter(d => d !== '일' || value.some(s => s.day === d))
+  const def = value[value.length - 1] ?? { start: term.slots[0]?.start ?? '18:00', end: term.slots[0]?.end ?? '22:00' }
+  const [custom, setCustom] = useState<Record<string, boolean>>({})
+  const toggle = (d: string) => onSave(value.some(s => s.day === d) ? value.filter(s => s.day !== d) : [...value, { day: d, start: def.start, end: def.end }])
+  const setSlot = (d: string, label: string) => {
+    if (label === '*') { setCustom({ ...custom, [d]: true }); return }
+    const sl = term.slots.find(x => x.label === label)!
+    setCustom({ ...custom, [d]: false })
+    onSave(value.map(s => s.day === d ? { ...s, start: sl.start, end: sl.end } : s))
+  }
+  const sorted = sessionsOf({ sessions: value })
+  return <div className="te">
+    <div className="row">
+      {days.map(d => <button key={d} type="button" className={'chip' + (value.some(s => s.day === d) ? ' on' : '')} onClick={() => toggle(d)}>{d}</button>)}
+      {value.length > 1 && <select value="" onChange={e => { const sl = term.slots.find(x => x.label === e.target.value); if (sl) onSave(value.map(s => ({ ...s, start: sl.start, end: sl.end }))) }}>
+        <option value="">모두 같은 시간으로…</option>{term.slots.map(x => <option key={x.label}>{x.label}</option>)}</select>}
+      <button type="button" className="link" onClick={() => onSave(null)}>자동 배치에 맡기기</button>
+    </div>
+    {sorted.length > 0 && <div className="row">{sorted.map(s => {
+      const sl = slotOf(term.slots, s); const isCustom = custom[s.day] || !sl
+      return <span key={s.day} className="tday"><b>{s.day}</b>
+        <select value={isCustom ? '*' : sl!.label} onChange={e => setSlot(s.day, e.target.value)}>
+          {term.slots.map(x => <option key={x.label}>{x.label}</option>)}<option value="*">직접 입력</option></select>
+        {isCustom && <><input type="time" value={s.start} onChange={e => onSave(value.map(x => x.day === s.day ? { ...x, start: e.target.value } : x))} />~
+          <input type="time" value={s.end} onChange={e => onSave(value.map(x => x.day === s.day ? { ...x, end: e.target.value } : x))} /></>}
+      </span>
+    })}</div>}
+  </div>
 }
 
 function ClassList(p: { term: Term; sched: Sched[]; me: Profile; teachers: Profile[]; rooms: Room[]; students: Student[]; terms: Term[]
   slabel: (s: Student) => string; canEdit: (c: Sched) => boolean; reload: () => Promise<void>; onAuto: () => void }) {
   const [name, setName] = useState(''); const [teacher, setTeacher] = useState(p.me.id)
   const [open, setOpen] = useState<string | null>(null); const [add, setAdd] = useState('')
+  const [timeOf, setTimeOf] = useState<string | null>(null)
   const [from, setFrom] = useState('')
   const boss = p.me.role === 'director'
+  const empty = { days: [], sessions: [], start_time: null, end_time: null, room_id: null }
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
-    try { await upsert('classes', { name, teacher_id: teacher, term_id: p.term.id, days: [], room_id: null, start_time: null, end_time: null }); setName(''); await p.reload() }
+    try { await upsert('classes', { name, teacher_id: teacher, term_id: p.term.id, ...empty }); setName(''); await p.reload() }
     catch (er: any) { alert('저장 실패: ' + er.message) }
   }
   const copyFrom = async () => {
     const src = await termSchedule(from)
     for (const c of src.filter(p.canEdit)) {
       const id = crypto.randomUUID()
-      await upsert('classes', { id, name: c.name, teacher_id: c.teacher_id, term_id: p.term.id, days: [], room_id: null, start_time: null, end_time: null })
+      await upsert('classes', { id, name: c.name, teacher_id: c.teacher_id, term_id: p.term.id, ...empty })
       for (const s of c.student_ids) await upsert('class_students', { class_id: id, student_id: s })
     }
     setFrom(''); await p.reload()
   }
-  const setTime = async (c: Sched, pat: string, slot: string) => {
-    const s = p.term.slots.find(x => x.label === slot)
-    await upsert('classes', { id: c.id, days: pat ? patternDays(pat) : [], start_time: s?.start ?? null, end_time: s?.end ?? null, locked: !!(pat && s) })
-    await p.reload()
+  const saveTime = async (c: Sched, ss: Session[] | null) => {
+    try {
+      await upsert('classes', { id: c.id, ...sessionFields(ss ?? []), locked: !!ss?.length })
+      await p.reload()
+    } catch (er: any) { alert('저장 실패: ' + er.message) }
   }
   return <>
     <form className="row" onSubmit={create}>
@@ -179,28 +249,24 @@ function ClassList(p: { term: Term; sched: Sched[]; me: Profile; teachers: Profi
         {p.terms.filter(t => t.id !== p.term.id).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
       {from && <button type="button" onClick={copyFrom}>가져오기</button>}
     </form>
-    <p className="hint">요일·시간을 직접 고르면 고정(🔒)되어 자동 배치가 건드리지 않아요. "자동"으로 두면 자동 배치가 정합니다.</p>
+    <p className="hint">시간을 누르면 요일마다 시간을 따로 고를 수 있어요. 직접 정한 반은 고정(🔒)되어 자동 배치가 건드리지 않아요.</p>
     <div className="classes">{p.sched.map(c => {
       const edit = p.canEdit(c)
-      const pat = p.term.patterns.find(x => patternDays(x).join('') === c.days.join('')) ?? ''
-      const slot = slotOf(p.term.slots, c)?.label ?? ''
+      const ss = sessionsOf(c)
       const room = p.rooms.find(r => r.id === c.room_id)
       const others = p.students.filter(s => s.status === '재원' && !c.student_ids.includes(s.id))
       return <div key={c.id} className="card klass">
         <div className="khead">
           <b onClick={() => setOpen(open === c.id ? null : c.id)} style={{ cursor: 'pointer' }}>{c.name} ▾</b>
           <span>{p.teachers.find(t => t.id === c.teacher_id)?.short_name}</span>
-          {edit ? <>
-            <select value={c.locked ? pat : ''} onChange={e => setTime(c, e.target.value, slot || p.term.slots[0].label)}>
-              <option value="">요일 자동{!c.locked && pat ? ` (${pat})` : ''}</option>{p.term.patterns.map(x => <option key={x}>{x}</option>)}</select>
-            {c.locked && <select value={slot} onChange={e => setTime(c, pat, e.target.value)}>{p.term.slots.map(x => <option key={x.label}>{x.label}</option>)}</select>}
-            {!c.locked && slot && <span>{slot}</span>}
-            {c.locked && <span title="고정됨">🔒</span>}
-            <select value={c.room_id ?? ''} onChange={async e => { await upsert('classes', { id: c.id, room_id: e.target.value || null }); await p.reload() }}>
-              <option value="">강의실 자동</option>{p.rooms.map(r => <option key={r.id} value={r.id}>{r.name} ({r.capacity})</option>)}</select>
-          </> : <span>{c.days.join('')} {slot} {room?.name}</span>}
+          <button type="button" className={'timebtn' + (differs(ss) ? ' diff' : '')} disabled={!edit} onClick={() => setTimeOf(timeOf === c.id ? null : c.id)}>
+            {ss.length ? sessionText(p.term.slots, ss) : '시간 정하기'} {c.locked ? '🔒' : ss.length ? '(자동)' : ''}</button>
+          {edit ? <select value={c.room_id ?? ''} onChange={async e => { await upsert('classes', { id: c.id, room_id: e.target.value || null }); await p.reload() }}>
+            <option value="">강의실 자동</option>{p.rooms.map(r => <option key={r.id} value={r.id}>{r.name} ({r.capacity})</option>)}</select>
+            : <span>{room?.name}</span>}
           <span className={room && c.student_ids.length > room.capacity ? 'warn' : ''}>{c.student_ids.length}명</span>
         </div>
+        {timeOf === c.id && edit && <div className="kbody"><TimeEditor term={p.term} value={ss} onSave={v => saveTime(c, v)} /></div>}
         {open === c.id && <div className="kbody">
           <ul>{c.student_ids.map(id => { const s = p.students.find(x => x.id === id); return <li key={id}>{s?.name} <small>{s && p.slabel(s)}</small>
             {edit && <button className="del" onClick={async () => { await remove('class_students', { class_id: c.id, student_id: id }); await p.reload() }}>빼기</button>}</li> })}</ul>

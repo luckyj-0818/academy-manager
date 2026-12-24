@@ -14,6 +14,7 @@
 - `supabase/02_timetable.sql` 2단계 시간표
 - `supabase/03_progress.sql` 3단계 진도·상담·TEST·내신
 - `supabase/04_calendar.sql` 4단계 학사일정
+- `supabase/05_sessions.sql` 요일마다 다른 수업 시간
 
 ## 실행 (개발용)
 ```

@@ -63,3 +63,15 @@ input.score { width: 64px; padding: 4px }
 .cal .day { min-height: 78px; border: 1px solid #eef; border-radius: 4px; padding: 2px 4px; font-size: 12px }
 .cal .day.today { border-color: #2d6cdf }
 .cal .ev { color: #fff; border-radius: 3px; padding: 1px 4px; margin-top: 2px; font-size: 11px; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis }
+.seg { display: inline-flex; border: 1px solid #ccd; border-radius: 8px; overflow: hidden }
+.seg button { background: #fff; color: #444; border-radius: 0 }
+.seg button.on { background: #1f3a5f; color: #fff }
+table.tt .blk { border-radius: 6px; padding: 4px; margin: 2px 0 }
+.diff { color: #c2255c !important; font-weight: 600 }
+tr.diffrow td b { color: #c2255c }
+table.byclass td, table.byclass th { text-align: center; vertical-align: middle }
+.timebtn { background: #eef2f7; color: #222; font-size: 14px; padding: 5px 10px }
+.timebtn.diff { background: #fde8ef }
+.te .chip { background: #fff; color: #444; border: 1px solid #ccd; padding: 6px 12px; min-width: 40px }
+.te .chip.on { background: #2d6cdf; color: #fff; border-color: #2d6cdf }
+.te .tday { display: inline-flex; align-items: center; gap: 4px; background: #f5f7fb; padding: 4px 8px; border-radius: 8px }
