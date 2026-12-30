@@ -15,6 +15,7 @@
 - `supabase/03_progress.sql` 3단계 진도·상담·TEST·내신
 - `supabase/04_calendar.sql` 4단계 학사일정
 - `supabase/05_sessions.sql` 요일마다 다른 수업 시간
+- `supabase/06_teachers.sql` 학생 입력 때 반·강사 자동 등록, 미가입 선생님
 
 ## 실행 (개발용)
 ```

@@ -1,5 +1,5 @@
 export type Role = 'director' | 'teacher'
-export interface Profile { id: string; name: string; short_name: string; role: Role }
+export interface Profile { id: string; name: string; short_name: string; role: Role; pending?: boolean }   // pending: 이름만 등록된 미가입 선생님
 export interface School { id: string; name: string; level: '초' | '중' | '고' }
 export interface Room { id: string; name: string; capacity: number }
 export interface Student {
@@ -10,7 +10,7 @@ export interface Student {
 export interface Klass {
   id: string; name: string; teacher_id: string | null; room_id: string | null
   days: string[]; start_time: string | null; end_time: string | null
-  term_id?: string | null; locked?: boolean; note?: string; plan?: string; sessions?: Session[]
+  term_id?: string | null; locked?: boolean; note?: string; plan?: string; sessions?: Session[]; created_at?: string
 }
 export interface ClassStudent { class_id: string; student_id: string }
 export const DAYS = ['월', '화', '수', '목', '금', '토', '일']
