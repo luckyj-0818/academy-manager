@@ -46,6 +46,24 @@ export async function upsert<T extends Row>(t: string, row: Partial<T>): Promise
   save(t, rows)
 }
 
+// 새로 추가하고 id를 돌려줌
+export async function insert(t: string, row: Row): Promise<string> {
+  const id = crypto.randomUUID()
+  if (supabase) {
+    const { error } = await supabase.from(t).insert({ ...row, id })
+    if (error) throw error
+  } else save(t, [...load(t), { ...row, id }])
+  return id
+}
+
+export async function rpc<T = void>(fn: string, args: Row): Promise<T> {
+  if (!supabase) throw new Error('미리보기에서는 쓸 수 없는 기능입니다')
+  const { data, error } = await supabase.rpc(fn, args)
+  if (error?.code === 'PGRST202') throw new Error('데이터베이스 업데이트가 아직 안 됐습니다. supabase/06_teachers.sql을 먼저 실행해 주세요.')
+  if (error) throw error
+  return data as T
+}
+
 export async function remove(t: string, match: Row): Promise<void> {
   if (supabase) {
     let q = supabase.from(t).delete()

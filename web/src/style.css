@@ -91,3 +91,4 @@ table.byclass td, table.byclass th { text-align: center; vertical-align: middle 
 .toc small { color: #888 }
 tr.grade th { background: #dfe8f5; color: #1f3a5f; font-size: 15px; padding-top: 12px }
 tr.grade small { font-weight: normal; color: #667 }
+.newinfo { background: #eef5ff; color: #1f3a5f; padding: 8px 12px; border-radius: 6px; font-size: 14px }
