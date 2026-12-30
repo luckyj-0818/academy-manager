@@ -42,6 +42,11 @@ export class EnrollError extends Error {
   constructor(message: string, studentId: string) { super(message); this.studentId = studentId }
 }
 
+// 아직 가입하지 않은 선생님을 이름만 등록
+export const addTeacher = (name: string) => DEMO
+  ? insert('profiles', { name: name.trim(), short_name: '', role: 'teacher', pending: true })
+  : rpc<string>('add_teacher', { p_name: name })
+
 export async function registerStudent(d: Data, f: StudentForm): Promise<void> {
   const { school, level, klass, teacher, ...student } = f
   let school_id: string | null = null
@@ -54,7 +59,7 @@ export async function registerStudent(d: Data, f: StudentForm): Promise<void> {
   let teacherId = ''
   if (klass.trim()) {
     teacherId = findTeacher(d, teacher)?.id
-      ?? (DEMO ? await insert('profiles', { name: teacher.trim(), short_name: '', role: 'teacher', pending: true }) : await rpc<string>('add_teacher', { p_name: teacher }))
+      ?? await addTeacher(teacher)
   }
   const row = { ...student, school_id }
   let id = student.id
