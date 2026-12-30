@@ -1,18 +1,36 @@
 import { ok } from '../db'
 import { Fragment, useState } from 'react'
 import { useTable } from '../useTable'
-import type { School, Student } from '../types'
+import type { ClassStudent, Klass, Profile, School, Student } from '../types'
 
 const blank = (): Partial<Student> => ({ name: '', school_id: null, grade: null, phone: '', parent_phone: '', status: '재원', enrolled_on: new Date().toISOString().slice(0, 10), memo: '' })
 
-export default function Students() {
+export default function Students({ me }: { me: Profile }) {
   const { rows, save, del } = useTable<Student>('students')
   const { rows: schools } = useTable<School>('schools')
+  const { rows: classes } = useTable<Klass>('classes')
+  const { rows: members } = useTable<ClassStudent>('class_students')
+  const { rows: teachers } = useTable<Profile>('profiles')
+  const [view, setView] = useState('')   // '' 전체, 선생님 id, 'none' 반 미배정
   const [edit, setEdit] = useState<Partial<Student> | null>(null)
   const [q, setQ] = useState(''); const [status, setStatus] = useState('재원')
   const sch = (id: string | null) => schools.find(s => s.id === id)
   const label = (s: Student) => { const x = sch(s.school_id); return x ? `${x.name}${s.grade ?? ''}` : (s.grade ? `${s.grade}학년` : '') }
-  const shown = rows.filter(s => (!status || s.status === status) && (s.name.includes(q) || label(s).includes(q)))
+  const found = rows.filter(s => (!status || s.status === status) && (s.name.includes(q) || label(s).includes(q)))
+  // 선생님별 보기: 반 담당 기준. 다른 선생님 반은 원장만 조회되므로 선생님 계정은 '내 학생'만 나옴
+  const boss = me.role === 'director'
+  const taught = new Map<string, Set<string>>()
+  for (const m of members) {
+    const t = classes.find(c => c.id === m.class_id)?.teacher_id
+    if (t) taught.set(t, (taught.get(t) ?? new Set()).add(m.student_id))
+  }
+  const inClass = new Set(members.map(m => m.student_id))
+  const inView = (v: string, s: Student) => !v || (v === 'none' ? !inClass.has(s.id) : !!taught.get(v)?.has(s.id))
+  const views = [{ id: '', name: '전체' },
+    ...(boss ? teachers.filter(t => taught.has(t.id)).map(t => ({ id: t.id, name: t.name || t.short_name || '이름 없음' })).sort((a, b) => a.name.localeCompare(b.name, 'ko'))
+      : [{ id: me.id, name: '내 학생' }]),
+    ...(boss && (view === 'none' || rows.some(s => s.status === '재원' && !inClass.has(s.id))) ? [{ id: 'none', name: '반 미배정' }] : [])]
+  const shown = found.filter(s => inView(view, s))
   // 학년별 묶음: 초→중→고, 낮은 학년부터. 학교나 학년이 비어 있으면 맨 뒤
   const ko = (a: string, b: string) => a.localeCompare(b, 'ko')
   const groupOf = (s: Student) => {
@@ -32,6 +50,8 @@ export default function Students() {
   return (
     <section>
       <h2>학생 <small>{shown.length}명</small></h2>
+      <div className="tabs">{views.map(v => <button key={v.id} className={view === v.id ? 'on' : ''} onClick={() => setView(v.id)}>
+        {v.name} <small>{found.filter(s => inView(v.id, s)).length}</small></button>)}</div>
       <div className="row">
         <input placeholder="이름·학교 검색" value={q} onChange={e => setQ(e.target.value)} />
         <select value={status} onChange={e => setStatus(e.target.value)}>

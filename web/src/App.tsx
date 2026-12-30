@@ -60,7 +60,7 @@ export default function App() {
           <Route path="/scores" element={<Scores me={me} />} />
           <Route path="/textbooks" element={<Textbooks />} />
           <Route path="/calendar" element={<Calendar />} />
-          <Route path="/students" element={<Students />} />
+          <Route path="/students" element={<Students me={me} />} />
           <Route path="/classes" element={<Classes me={me} />} />
           <Route path="/teachers" element={<Teachers me={me} />} />
           <Route path="/schools" element={<Schools />} />
