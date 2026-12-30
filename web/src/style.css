@@ -87,3 +87,7 @@ table.byclass td, table.byclass th { text-align: center; vertical-align: middle 
 .te .chip { background: #fff; color: #444; border: 1px solid #ccd; padding: 6px 12px; min-width: 40px }
 .te .chip.on { background: #2d6cdf; color: #fff; border-color: #2d6cdf }
 .te .tday { display: inline-flex; align-items: center; gap: 4px; background: #f5f7fb; padding: 4px 8px; border-radius: 8px }
+.toc button { background: #eef2f7; color: #1f3a5f; padding: 5px 12px }
+.toc small { color: #888 }
+tr.grade th { background: #dfe8f5; color: #1f3a5f; font-size: 15px; padding-top: 12px }
+tr.grade small { font-weight: normal; color: #667 }
